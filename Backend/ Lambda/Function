@@ -1,0 +1,64 @@
+
+import json
+import os
+import uuid
+import boto3
+from datetime import datetime, timezone
+
+dynamodb = boto3.resource("dynamodb")
+table = dynamodb.Table(os.environ["TABLE_NAME"])
+
+def response(status, body):
+    return {
+        "statusCode": status,
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "Content-Type",
+            "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS"
+        },
+        "body": json.dumps(body)
+    }
+
+def lambda_handler(event, context):
+
+    method = event["requestContext"]["http"]["method"]
+    path = event.get("rawPath", "")
+
+    if method == "OPTIONS":
+        return response(200, {"message": "OK"})
+
+    if method == "GET" and path == "/tasks":
+        result = table.scan()
+        return response(200, result.get("Items", []))
+
+    if method == "POST" and path == "/tasks":
+        try:
+            body = json.loads(event.get("body") or "{}")
+            title = body.get("title", "").strip()
+
+            if not title or len(title) > 200:
+                return response(400, {"error": "Invalid task title"})
+
+            task = {
+                "id": str(uuid.uuid4()),
+                "title": title,
+                "createdAt": datetime.now(timezone.utc).isoformat()
+            }
+
+            table.put_item(Item=task)
+            return response(201, task)
+
+        except (ValueError, TypeError):
+            return response(400, {"error": "Invalid JSON"})
+
+    if method == "DELETE" and path.startswith("/tasks/"):
+        task_id = event.get("pathParameters", {}).get("id")
+
+        if not task_id:
+            return response(400, {"error": "Task ID required"})
+
+        table.delete_item(Key={"id": task_id})
+        return response(200, {"message": "Task deleted"})
+
+    return response(404, {"error": "Route not found"})
