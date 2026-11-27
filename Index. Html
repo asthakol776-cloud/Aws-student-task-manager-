@@ -1,0 +1,28 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AWS Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Cloud Task Manager</h1>
+        <p>Manage your tasks using AWS Cloud</p>
+
+        <div class="task-form">
+            <input type="text" id="taskInput"
+                   placeholder="Enter your task">
+
+            <button onclick="addTask()">Add Task</button>
+        </div>
+
+        <h2>My Tasks</h2>
+        <ul id="taskList"></ul>
+        <p id="message"></p>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
