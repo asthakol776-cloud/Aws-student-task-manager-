@@ -1,0 +1,78 @@
+
+const API_URL = "YOUR_API_GATEWAY_URL";
+
+async function loadTasks() {
+    try {
+        const response = await fetch(`${API_URL}/tasks`);
+        if (!response.ok) throw new Error("Could not load tasks");
+
+        const tasks = await response.json();
+        const list = document.getElementById("taskList");
+
+        list.innerHTML = "";
+
+        tasks.forEach(task => {
+            const li = document.createElement("li");
+            const span = document.createElement("span");
+            span.textContent = task.title;
+
+            const button = document.createElement("button");
+            button.textContent = "Delete";
+            button.onclick = () => deleteTask(task.id);
+
+            li.append(span, button);
+            list.appendChild(li);
+        });
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+async function addTask() {
+    const input = document.getElementById("taskInput");
+    const title = input.value.trim();
+
+    if (!title) {
+        showMessage("Please enter a task");
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/tasks`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ title })
+        });
+
+        if (!response.ok) throw new Error("Task could not be added");
+
+        input.value = "";
+        showMessage("Task added successfully!");
+        await loadTasks();
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+async function deleteTask(id) {
+    try {
+        const response = await fetch(`${API_URL}/tasks/${encodeURIComponent(id)}`, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) throw new Error("Delete failed");
+
+        showMessage("Task deleted!");
+        await loadTasks();
+    } catch (error) {
+        showMessage(error.message);
+    }
+}
+
+function showMessage(message) {
+    document.getElementById("message").textContent = message;
+}
+
+loadTasks();
